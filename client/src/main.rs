@@ -2,12 +2,10 @@ mod customerror;
 mod model;
 
 use customerror::CustomError;
+use std::io;
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::{
-        TcpStream,
-        tcp::{OwnedReadHalf},
-    },
+    net::{TcpStream, tcp::OwnedReadHalf},
 };
 
 #[tokio::main]
@@ -22,11 +20,36 @@ async fn main() -> Result<(), CustomError> {
         }
     });
 
+    let mut username = String::new();
+    let mut userid = String::new();
+    let mut roomname = String::new();
+    let mut command = String::new();
+
+    println!("enter username:");
+    io::stdin().read_line(&mut username)?;
+    username = username.trim().to_string();
+
+    println!("enter userid:");
+    io::stdin().read_line(&mut userid)?;
+    userid = userid.trim().to_string();
+
+    println!("enter roomname:");
+    io::stdin().read_line(&mut roomname)?;
+    roomname = roomname.trim().to_string();
+
+    println!("enter command:");
+    io::stdin().read_line(&mut command)?;
+    command = command.trim().to_string();
+
     let data = model::Message {
-        username: "agatha harkness".to_string(),
-        userid: "agatha@1010".to_string(),
-        roomname: "test1".to_string(),
-        command: model::Commands::Create,
+        username,
+        userid,
+        roomname,
+        command: if command == "create" {
+            model::Commands::Create
+        } else {
+            model::Commands::Join
+        },
     };
 
     let serialized_data = wincode::serialize(&data)?;
@@ -40,7 +63,7 @@ async fn main() -> Result<(), CustomError> {
 
     println!("{:?}", message_vec);
 
-    loop{}
+    loop {}
 }
 
 async fn read_server(mut reader: OwnedReadHalf) -> Result<(), CustomError> {
@@ -59,7 +82,7 @@ async fn read_server(mut reader: OwnedReadHalf) -> Result<(), CustomError> {
                 let mut message_vec = vec![0u8; payload_size];
 
                 reader.read_exact(&mut message_vec).await?;
-                let message: model::Message = wincode::deserialize(&message_vec)?;
+                let message: model::ServerMessage = wincode::deserialize(&message_vec)?;
                 println!("message: {:?}", message);
             }
         }

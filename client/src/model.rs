@@ -13,3 +13,9 @@ pub struct Message {
     pub roomname: String,
     pub command: Commands,
 }
+
+#[derive(Debug, SchemaRead, SchemaWrite)]
+pub struct ServerMessage {
+    pub server: String,
+    pub message: String,
+}
